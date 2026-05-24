@@ -24,21 +24,21 @@ public interface UltiDataRepository extends JpaRepository<UltiData, Long> {
   /**
    * Distinct calendar years in which the given team has entries, case-insensitive team match.
    */
-  @Query("select distinct u.yearValue from ultidata u where lower(u.team) = lower(:team)")
+  @Query("select distinct u.yearValue from UltiData u where lower(u.team) = lower(:team)")
   List<Short> findDistinctYearsForTeam(@Param("team") String team);
 
   /**
    * Distinct calendar years for a team within a league.
    */
   @Query(
-      "select distinct u.yearValue from ultidata u where lower(u.team) = lower(:team) and u.league = :league")
+      "select distinct u.yearValue from UltiData u where lower(u.team) = lower(:team) and u.league = :league")
   List<Short> findDistinctYearsForTeamAndLeague(
       @Param("team") String team, @Param("league") League league);
 
   /**
    * Distinct leagues in which the given team has entries, case-insensitive team match.
    */
-  @Query("select distinct u.league from ultidata u where lower(u.team) = lower(:team)")
+  @Query("select distinct u.league from UltiData u where lower(u.team) = lower(:team)")
   List<League> findDistinctLeaguesForTeam(@Param("team") String team);
 
   /**
@@ -46,7 +46,7 @@ public interface UltiDataRepository extends JpaRepository<UltiData, Long> {
    */
   @Query(
       "select distinct u.league as league, u.yearValue as year "
-          + "from ultidata u where lower(u.team) = lower(:team)")
+          + "from UltiData u where lower(u.team) = lower(:team)")
   List<UltiDataRepository.LeagueYear> findDistinctLeagueYearsForTeam(@Param("team") String team);
 
   interface LeagueYear {

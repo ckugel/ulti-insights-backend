@@ -14,27 +14,56 @@ import io.swagger.v3.oas.annotations.responses.ApiResponses;
 import java.util.ArrayList;
 import java.util.LinkedHashSet;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
 import java.util.TreeSet;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.transaction.annotation.Transactional;
+import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.NotNull;
+import jakarta.validation.constraints.Size;
+import org.springframework.validation.annotation.Validated;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
 @RestController
+@Validated
 @RequestMapping("/api/team")
 public class TeamEntryController {
 
   @Autowired private TeamService service;
   @Autowired private TeamYearsService teamYearsService;
   @Autowired private UltiDataService ultiDataService;
+
+  @PostMapping("/addData")
+  @Operation(summary = "Add data from player roster or event database", description = "Accepts a JSON payload representing either a player roster entry or an event entry.")
+  public ResponseEntity<String> addData(@RequestBody Map<String, Object> data) {
+      try {
+          if (data.containsKey("Player") && data.containsKey("Team") && data.containsKey("Year")) {
+              // Assuming this is a player roster entry
+              playerService.addRosterEntry(data);
+          } else if (data.containsKey("Tournament") && data.containsKey("Team") && data.containsKey("Year")) {
+              // Assuming this is an event entry
+              playerService.addEventEntry(data);
+          } else {
+              return ResponseEntity.badRequest().body("Invalid data format");
+          }
+          return ResponseEntity.ok("Data added successfully");
+      } catch (Exception e) {
+          log.error("Error adding data: {}", e.getMessage());
+          return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR).body("Failed to add data");
+      }
+  }
 
   @Operation(
       summary = "Get the available years",
@@ -46,7 +75,8 @@ public class TeamEntryController {
       })
   @GetMapping("/years/{name}/{league}")
   public ResponseEntity<List<String>> getTeamYears(
-      @PathVariable String name, @PathVariable League league) {
+      @PathVariable @NotBlank @Size(max = 255) String name,
+      @PathVariable @NotNull League league) {
     List<String> toRet = new ArrayList<>();
     toRet.add("all");
     // Union years from UltiData stats and TeamYears roster
@@ -103,7 +133,8 @@ public class TeamEntryController {
   @GetMapping("/{name}")
   @Transactional(readOnly = true)
   public ResponseEntity<List<TeamEntry>> getTeamEntry(
-      @PathVariable String name, @RequestParam League league) {
+      @PathVariable @NotBlank @Size(max = 255) String name,
+      @RequestParam(required = false) League league) {
     if (league != null) {
       List<TeamYears> tys = teamYearsService.getTeamYearsByTeamNameAndLeague(name, league);
       if (tys.isEmpty()) {
@@ -125,7 +156,9 @@ public class TeamEntryController {
   @GetMapping("/{name}/{year}")
   @Transactional(readOnly = true)
   public ResponseEntity<TeamEntry> getTeamEntryYear(
-      @PathVariable String name, @PathVariable short year, @RequestParam League league) {
+      @PathVariable @NotBlank @Size(max = 255) String name,
+      @PathVariable short year,
+      @RequestParam(required = false) League league) {
     Optional<TeamYears> teamYearOpt =
         teamYearsService.getTeamByNameAndLeagueAndYear(name, year, league);
     if (teamYearOpt.isEmpty()) {
@@ -140,7 +173,8 @@ public class TeamEntryController {
       summary = "Get leagues of team",
       description = "gets all the leagues that the given team has a team for")
   @GetMapping("/leagues/{name}")
-  public ResponseEntity<List<League>> getTeamLeagues(@PathVariable String name) {
+  public ResponseEntity<List<League>> getTeamLeagues(
+      @PathVariable @NotBlank @Size(max = 255) String name) {
     // Union leagues from UltiData and TeamYears
     Set<League> leagues = new LinkedHashSet<>();
     leagues.addAll(ultiDataService.getDistinctLeaguesForTeam(name));
@@ -156,7 +190,8 @@ public class TeamEntryController {
       summary = "Get (league, year) pairs for team",
       description = "fast path using a projection to get available leagues and years for a team")
   @GetMapping("/league-years/{name}")
-  public ResponseEntity<List<LeagueYearDTO>> getLeagueYears(@PathVariable String name) {
+  public ResponseEntity<List<LeagueYearDTO>> getLeagueYears(
+      @PathVariable @NotBlank @Size(max = 255) String name) {
     List<UltiDataRepository.LeagueYear> pairs = ultiDataService.getDistinctLeagueYearsForTeam(name);
     List<LeagueYearDTO> dto =
         pairs.stream().map(p -> new LeagueYearDTO(p.getLeague(), p.getYear())).toList();

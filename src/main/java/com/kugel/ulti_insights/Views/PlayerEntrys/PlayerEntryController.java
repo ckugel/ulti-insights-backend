@@ -15,11 +15,15 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.ResponseEntity;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.bind.annotation.GetMapping;
+import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.Size;
+import org.springframework.validation.annotation.Validated;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
 @RestController
+@Validated
 @RequestMapping("/api/player")
 public class PlayerEntryController {
 
@@ -40,7 +44,8 @@ public class PlayerEntryController {
         @ApiResponse(responseCode = "201", description = "Player not found")
       })
   @GetMapping("/graph/{username}")
-  public ResponseEntity<List<PlayerEntry>> getPlayerEntryOld(@PathVariable String username) {
+  public ResponseEntity<List<PlayerEntry>> getPlayerEntryOld(
+      @PathVariable @NotBlank @Size(max = 255) String username) {
     if (service.playerExists(username)) {
       List<UltiData> playerEntry = service.getPlayer(username);
       List<PlayerEntry> playerEntrys = new ArrayList<PlayerEntry>(playerEntry.size());
@@ -73,7 +78,8 @@ public class PlayerEntryController {
       })
   @GetMapping("/{username}")
   @Transactional(readOnly = true)
-  public ResponseEntity<List<PlayerEntry>> getPlayerEntry(@PathVariable String username) {
+  public ResponseEntity<List<PlayerEntry>> getPlayerEntry(
+      @PathVariable @NotBlank @Size(max = 255) String username) {
     Optional<Player> playerRes = playerService.getPlayerWithTeamYearsAndTeam(username);
     if (playerRes.isPresent()) {
       Player player = playerRes.get();

@@ -12,10 +12,14 @@ import java.util.stream.Collectors;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
+import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.Size;
+import org.springframework.validation.annotation.Validated;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
 @RestController
+@Validated
 @RequestMapping("/api/search")
 public class SearchController {
 
@@ -42,7 +46,8 @@ public class SearchController {
 
   @Operation(summary = "Get a list of teams that match a search query")
   @GetMapping("/teams")
-  public List<TeamSearchOption> searchTeams(@RequestParam(required = true) String query) {
+  public List<TeamSearchOption> searchTeams(
+      @RequestParam(required = true) @NotBlank @Size(max = 255) String query) {
     query = query.toLowerCase();
 
     List<TeamSearchOption> teams = new ArrayList<>();
@@ -59,7 +64,8 @@ public class SearchController {
 
   @Operation(summary = "Get a list of players that match a search query")
   @GetMapping("/players")
-  public List<String> searchPlayers(@RequestParam(required = true) String query) {
+  public List<String> searchPlayers(
+      @RequestParam(required = true) @NotBlank @Size(max = 255) String query) {
     query = query.toLowerCase();
 
     List<String> players = new ArrayList<>();
@@ -76,7 +82,8 @@ public class SearchController {
 
   @Operation(summary = "gets all the players and teams")
   @GetMapping()
-  public SearchOptions search(@RequestParam(required = false) String query) {
+  public SearchOptions search(
+      @RequestParam(required = false) @Size(max = 255) String query) {
     if (query == null || query.isEmpty()) {
       return getSearchOptions();
     }
